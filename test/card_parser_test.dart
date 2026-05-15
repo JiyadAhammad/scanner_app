@@ -25,6 +25,32 @@ J0HN D0E
       var card = parseCard(rawOCR);
       expect(card.cardNumber, '4242424242424242');
       expect(card.expiryDate, '01/25');
+      expect(card.cardHolderName, 'JOHN DOE');
+    });
+
+    test('Should recover heavily misread ML Kit card OCR', () {
+      String rawOCR = '''
+Central Bank of India
+eSsRaCENTRAL" TOYOU SINCE 1911
+nternational Debit Card
+6522
+)
+VALID
+FROM
+b522 8130 4eo uusG
+VALID
+01/23
+THRU
+12/27
+DEBIT & PREPAID
+J1TAD AHAMMED
+PLATINUM
+RuPay
+''';
+      var card = parseCard(rawOCR);
+      expect(card.cardNumber, '6522813041004450');
+      expect(card.expiryDate, '12/27');
+      expect(card.cardHolderName, 'JITAD AHAMMED');
     });
 
     test('Should ignore invalid numbers', () {

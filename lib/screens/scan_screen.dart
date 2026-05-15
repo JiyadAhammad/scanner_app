@@ -20,7 +20,7 @@ class _ScanScreenState extends State<ScanScreen> {
   File? _imageFile;
   bool _isProcessing = false;
   String _error = '';
-  
+
   CardDetails? _cardDetails;
   BankDetails? _bankDetails;
 
@@ -47,45 +47,54 @@ class _ScanScreenState extends State<ScanScreen> {
 
   Future<void> _processImage() async {
     if (_imageFile == null) return;
-    
+
     setState(() {
       _isProcessing = true;
       _error = '';
     });
 
+    TextRecognizer? textRecognizer;
     try {
       final inputImage = InputImage.fromFile(_imageFile!);
-      final textRecognizer = TextRecognizer(script: TextRecognitionScript.latin);
-      final RecognizedText recognizedText = await textRecognizer.processImage(inputImage);
-      
+      textRecognizer = TextRecognizer(script: TextRecognitionScript.latin);
+      final RecognizedText recognizedText = await textRecognizer.processImage(
+        inputImage,
+      );
+
       String rawText = recognizedText.text;
-      
+
       if (widget.isCard) {
         _cardDetails = parseCard(rawText);
       } else {
         _bankDetails = parsePassbook(rawText);
       }
-      
-      textRecognizer.close();
     } catch (e) {
+      if (!mounted) return;
       setState(() {
         _error = e.toString();
       });
     } finally {
-      setState(() {
-        _isProcessing = false;
-      });
+      await textRecognizer?.close();
+      if (mounted) {
+        setState(() {
+          _isProcessing = false;
+        });
+      }
     }
   }
 
   String _maskCardNumber(String number) {
     if (number.length < 4) return number;
     String last4 = number.substring(number.length - 4);
-    String masked = number.substring(0, number.length - 4).replaceAll(RegExp(r'.'), 'X');
-    
+    String masked = number
+        .substring(0, number.length - 4)
+        .replaceAll(RegExp(r'.'), 'X');
+
     // Group by 4
     String fullMasked = masked + last4;
-    return fullMasked.replaceAllMapped(RegExp(r'.{1,4}'), (match) => '${match.group(0)} ').trim();
+    return fullMasked
+        .replaceAllMapped(RegExp(r'.{1,4}'), (match) => '${match.group(0)} ')
+        .trim();
   }
 
   @override
@@ -129,8 +138,13 @@ class _ScanScreenState extends State<ScanScreen> {
                 padding: const EdgeInsets.all(12),
                 color: Colors.red.shade100,
                 child: Text(
-                  _error.contains('Exception: ') ? _error.split('Exception: ').last : _error,
-                  style: const TextStyle(color: Colors.red, fontWeight: FontWeight.bold),
+                  _error.contains('Exception: ')
+                      ? _error.split('Exception: ').last
+                      : _error,
+                  style: const TextStyle(
+                    color: Colors.red,
+                    fontWeight: FontWeight.bold,
+                  ),
                   textAlign: TextAlign.center,
                 ),
               )
@@ -139,7 +153,9 @@ class _ScanScreenState extends State<ScanScreen> {
             else if (_bankDetails != null)
               _buildPassbookResults()
             else
-              const Center(child: Text('Please select or capture an image to scan.')),
+              const Center(
+                child: Text('Please select or capture an image to scan.'),
+              ),
           ],
         ),
       ),
@@ -154,18 +170,29 @@ class _ScanScreenState extends State<ScanScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text('Extracted Card Details', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+            const Text(
+              'Extracted Card Details',
+              style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+            ),
             const Divider(),
             ListTile(
               title: const Text('Card Number'),
               subtitle: Text(
                 _maskCardNumber(_cardDetails!.cardNumber),
-                style: const TextStyle(fontSize: 18, letterSpacing: 1.5, fontWeight: FontWeight.bold),
+                style: const TextStyle(
+                  fontSize: 18,
+                  letterSpacing: 1.5,
+                  fontWeight: FontWeight.bold,
+                ),
               ),
             ),
             ListTile(
               title: const Text('Expiry Date'),
-              subtitle: Text(_cardDetails!.expiryDate.isEmpty ? 'Not Found' : _cardDetails!.expiryDate),
+              subtitle: Text(
+                _cardDetails!.expiryDate.isEmpty
+                    ? 'Not Found'
+                    : _cardDetails!.expiryDate,
+              ),
             ),
             ListTile(
               title: const Text('Card Holder Name'),
@@ -185,7 +212,10 @@ class _ScanScreenState extends State<ScanScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text('Extracted Passbook Details', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+            const Text(
+              'Extracted Passbook Details',
+              style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+            ),
             const Divider(),
             ListTile(
               title: const Text('Account Holder Name'),
@@ -193,7 +223,10 @@ class _ScanScreenState extends State<ScanScreen> {
             ),
             ListTile(
               title: const Text('Account Number'),
-              subtitle: Text(_bankDetails!.accountNumber, style: const TextStyle(fontWeight: FontWeight.bold)),
+              subtitle: Text(
+                _bankDetails!.accountNumber,
+                style: const TextStyle(fontWeight: FontWeight.bold),
+              ),
             ),
             ListTile(
               title: const Text('IFSC Code'),
